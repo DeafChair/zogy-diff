@@ -2,7 +2,7 @@
 
 GPU acceleration is optional and off by default unless the environment opts in:
   ZOGY_GPU=1                     master switch (default: 1 = auto)
-  ZOGY_GPU_ZOGY=1                ZOGY tile FFTs via CuPy
+  ZOGY_GPU_FFT=1                ZOGY tile FFTs via CuPy
   ZOGY_GPU_BACKGROUND=0          galaxy background model via CuPy -- OFF by default
 Set any switch to 0 to disable that component; every path falls back to CPU.
 
@@ -137,7 +137,7 @@ def get_cupy(component: str = "any"):
     if not _flag_enabled("ZOGY_GPU"):
         return None
     flag = {
-        "zogy": "ZOGY_GPU_ZOGY",
+        "zogy": "ZOGY_GPU_FFT",
         "background": "ZOGY_GPU_BACKGROUND",
     }.get(component)
     if flag and not _flag_enabled(flag):

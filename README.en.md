@@ -16,8 +16,8 @@ then also returns the quantities most implementations stop short of:
 - the optional flux-ratio uncertainty variance term `V_fratio`.
 
 Both a NumPy CPU path and a CuPy GPU path are provided; the GPU path falls back
-to the CPU when CuPy or a CUDA device is unavailable, and a bootstrap failure is
-reported once per component instead of being swallowed.
+to the CPU when CuPy or a CUDA device is unavailable, and an initialisation
+failure is reported once per component instead of being swallowed.
 
 ## Install
 
@@ -64,24 +64,22 @@ candidates = extract_zogy_candidates(
 available. `fit_beta_gamma_zogy(...)` estimates the flux ratio and the local
 pedestal difference from the images themselves.
 
-## Candidate extraction: evidence, not verdicts
+## Candidate extraction policy
 
-A positive `SCORE` local maximum above `threshold` is the **only** thing the
-detector requires. Everything else -- forced-aperture NEW support, the
-NEW-minus-REF rise, the proper-difference aperture, point-source morphology, a
-balanced negative lobe, artifact-mask overlap -- is measured and reported on
-every row.
+A candidate is required to pass exactly one test: a positive local maximum in
+`SCORE` above `threshold`. Every other metric -- NEW aperture support, the
+NEW-minus-REF rise, the difference aperture, point-source morphology, the
+negative lobe, artifact-mask overlap -- is computed and written out with each
+row for ranking and filtering.
 
-With the default `veto_policy="floor"` a proposal is still delivered when those
-measurements disagree with the detection: the disagreement lands in
-`veto_reasons`, the row is ranked lower, and the observer decides.
-`veto_policy="legacy"` restores the historical hard-reject behaviour, which
-makes the change A/B-testable and rollbackable with one string.
+With the default `veto_policy="floor"` those metrics never delete a candidate:
+they go into `veto_reasons` and lower its rank. `veto_policy="legacy"` restores
+the old hard rejection so the two behaviours can be compared.
 
-The data-quality mask (saturation, impulse repair, boundary, pre-alignment) is
-a statement about the detector, so it stays hard: those pixels are never
-proposed. Line artifacts (satellite or plane trails, long stripes) are only
-*suspicion* and are reported, never used to silently delete a source.
+Pixels in the data-quality mask (saturation, impulse repair, boundary,
+pre-alignment) are never proposed. Line artifacts such as satellite or plane
+trails are only flagged as suspicious and reported; they never silently delete
+a source.
 
 ## GPU switches
 
@@ -90,12 +88,12 @@ The GPU path is optional. Environment variables:
 | Variable | Default | Meaning |
 |---|---|---|
 | `ZOGY_GPU` | `1` (auto) | master switch |
-| `ZOGY_GPU_ZOGY` | `1` | ZOGY tile FFTs via CuPy |
+| `ZOGY_GPU_FFT` | `1` | ZOGY tile FFTs via CuPy |
 | `ZOGY_GPU_BACKGROUND` | `0` | background model via CuPy |
-| `ZOGY_CUDA_ROOT` | temp dir | where the CuPy bootstrap publishes CUDA DLLs |
+| `ZOGY_CUDA_ROOT` | temp dir | where CuPy copies the CUDA DLLs at initialisation |
 
-Every path falls back to the CPU when the device or library is missing, and a
-bootstrap failure is reported once per component instead of being swallowed.
+Every path falls back to the CPU when the device or library is missing, and an
+initialisation failure is reported once per component.
 
 ## Tests
 
@@ -105,12 +103,6 @@ pytest
 
 The suite covers the candidate policy (floor vs legacy), the vectorised local
 sigma map against a verbatim block-loop oracle, and the ZOGY numerics.
-
-## Provenance
-
-Extracted from the MHP/SCANN transient-survey pipeline. The package contains
-no observatory-specific configuration, credentials or data; the regression
-fixture that depended on survey data products was deliberately left out.
 
 ## Citation
 
